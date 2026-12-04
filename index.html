@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Finans Pro - Akıllı Bütçe & Varlık Yönetimi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome İkonlar -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase SDK (App & Realtime Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        oled: '#06080D',
+                        anthracite: '#0F141F',
+                        card: '#161D2C',
+                        cardHover: '#1E273B',
+                        primary: '#3B82F6',
+                        accent: '#10B981',
+                        danger: '#EF4444',
+                        warning: '#F59E0B'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #020408;
+            color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 18px rgba(59, 130, 246, 0.35); }
+            50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.55); }
+        }
+        .glow-ring { animation: pulseGlow 2.4s infinite ease-in-out; }
+        @keyframes welcomePop {
+            0% { opacity: 0; transform: scale(0.88) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-welcome { animation: welcomePop 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 sm:p-4">
+
+    <!-- Mobil Uygulama Çerçevesi -->
+    <div id="appFrame" class="relative w-full sm:w-[412px] h-[100dvh] sm:h-[850px] bg-oled sm:rounded-[38px] sm:border sm:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+
+        <!-- Bildirim Toast -->
+        <div id="toast" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMsg">İşlem başarılı</span>
+        </div>
+
+        <!-- ==================== İLK AÇILIŞ: PROFİL OLUŞTURMA EKRANI ==================== -->
+        <div id="onboardingScreen" class="hidden absolute inset-0 z-50 bg-oled flex flex-col justify-between p-6 overflow-y-auto no-scrollbar">
+            <div class="pt-6 text-center space-y-3">
+                <div class="w-20 h-20 mx-auto rounded-3xl overflow-hidden shadow-2xl border border-slate-800">
+                    <!-- Sabit Finans Logo Vektörü -->
+                    <svg viewBox="0 0 512 512" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="512" height="512" rx="115" fill="#101828"/>
+                        <path d="M128 295 C140 190, 235 128, 345 126" stroke="#183661" stroke-width="10" stroke-linecap="round" fill="none"/>
+                        <rect x="115" y="185" width="260" height="190" rx="34" fill="#1769E0"/>
+                        <path d="M115 219 C115 200, 130 185, 149 185 L341 185 C360 185, 375 200, 375 219 L375 232 C375 214, 360 202, 341 202 L149 202 C130 202, 115 214, 115 232 Z" fill="#38BDF8"/>
+                        <path d="M115 246 L355 246 C367 246, 375 254, 375 266" stroke="#60A5FA" stroke-width="5" fill="none"/>
+                        <path d="M165 312 L212 272 L252 292 L310 230" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <path d="M282 228 L312 228 L312 258" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <rect x="308" y="246" width="104" height="78" rx="22" fill="#101828" stroke="#60A5FA" stroke-width="9"/>
+                        <circle cx="345" cy="285" r="8" fill="#93C5FD"/>
+                        <circle cx="372" cy="378" r="64" fill="#FDE68A"/>
+                        <circle cx="372" cy="378" r="53" fill="#EAB308" stroke="#CA8A04" stroke-width="4"/>
+                        <path d="M362 346 L362 396 C362 406, 374 410, 386 402 M350 364 L388 356 M350 378 L388 370" stroke="#78350F" stroke-width="9" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">Finans Pro'ya Hoş Geldiniz</h1>
+                <p class="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+                    Bütçenizi yönetmek, aboneliklerinizi takip etmek ve ortak bütçe odalarına bağlanmak için profilinizi oluşturun.
+                </p>
+            </div>
+
+            <div class="space-y-4 my-6">
+                <!-- Google Hesabı ile Hızlı Giriş -->
+                <button onclick="openGoogleAccountPicker()" class="w-full py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center justify-center gap-3 shadow-lg transition active:scale-[0.99]">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                    </svg>
+                    Google Hesabı ile Hızlı Giriş Yap
+                </button>
+
+                <div class="flex items-center gap-3 text-[10px] text-slate-500 uppercase font-semibold">
+                    <div class="flex-1 h-px bg-slate-800"></div>
+                    <span>veya manuel profil oluştur</span>
+                    <div class="flex-1 h-px bg-slate-800"></div>
+                </div>
+
+                <!-- Manuel Profil Formu -->
+                <form onsubmit="submitManualProfile(event)" class="bg-card border border-slate-800 rounded-3xl p-4 space-y-3">
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-400 block mb-1">Adınız / Hitap Şekli</label>
+                        <input type="text" id="onboardNameInput" required placeholder="Örn: Ahmet Yılmaz" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:border-primary outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-400 block mb-1">E-Posta (İsteğe Bağlı)</label>
+                        <input type="email" id="onboardEmailInput" placeholder="ornek@gmail.com" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:border-primary outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-400 block mb-1">Aylık Harcama Hedefi (₺)</label>
+                        <input type="number" id="onboardGoalInput" value="25000" min="100" required class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white focus:border-primary outline-none">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-primary hover:bg-blue-600 text-white font-bold text-xs shadow-lg transition">
+                        Profili Oluştur ve Başla
+                    </button>
+                </form>
+            </div>
+
+            <p class="text-center text-[10px] text-slate-500 pb-2">
+                Firebase Realtime Database bulut senkronizasyonu hazır
+            </p>
+        </div>
+
+        <!-- Google Hesap Seçici Modalı -->
+        <div id="googlePickerModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+            <div class="bg-anthracite border border-slate-800 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+                <div class="text-center space-y-1">
+                    <h3 class="text-sm font-bold text-white">Bir Google Hesabı Seçin</h3>
+                    <p class="text-[11px] text-slate-400">Finans Pro uygulamasına devam etmek için</p>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="selectGoogleAccount('Emre Kaya', 'emre.kaya@gmail.com')" class="w-full p-3 rounded-2xl bg-card hover:bg-cardHover border border-slate-800 flex items-center gap-3 text-left transition">
+                        <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">EK</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-bold text-white truncate">Emre Kaya</p>
+                            <p class="text-[10px] text-slate-400 truncate">emre.kaya@gmail.com</p>
+                        </div>
+                    </button>
+                    <button onclick="selectGoogleAccount('Zeynep Demir', 'zeynep.demir@gmail.com')" class="w-full p-3 rounded-2xl bg-card hover:bg-cardHover border border-slate-800 flex items-center gap-3 text-left transition">
+                        <div class="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">ZD</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-bold text-white truncate">Zeynep Demir</p>
+                            <p class="text-[10px] text-slate-400 truncate">zeynep.demir@gmail.com</p>
+                        </div>
+                    </button>
+                </div>
+                <form onsubmit="submitCustomGoogleAccount(event)" class="pt-2 border-t border-slate-800 space-y-2">
+                    <p class="text-[10px] font-semibold text-slate-400">Başka bir Google hesabı kullan:</p>
+                    <input type="text" id="customGoogleName" required placeholder="Adınız Soyadınız" class="w-full bg-oled border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                    <input type="email" id="customGoogleEmail" required placeholder="hesabiniz@gmail.com" class="w-full bg-oled border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal('googlePickerModal')" class="flex-1 py-2 rounded-xl bg-card text-slate-300 text-xs font-semibold">Vazgeç</button>
+                        <button type="submit" class="flex-1 py-2 rounded-xl bg-primary text-white text-xs font-bold">Giriş Yap</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== ANİMASYONLU KARŞILAMA EKRANI ==================== -->
+        <div id="welcomeOverlay" class="hidden absolute inset-0 z-50 bg-oled/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center">
+            <div class="animate-welcome space-y-4">
+                <div class="w-24 h-24 mx-auto rounded-[28px] overflow-hidden glow-ring border border-slate-700">
+                    <!-- Sabit Finans Logo Vektörü -->
+                    <svg viewBox="0 0 512 512" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="512" height="512" rx="115" fill="#101828"/>
+                        <path d="M128 295 C140 190, 235 128, 345 126" stroke="#183661" stroke-width="10" stroke-linecap="round" fill="none"/>
+                        <rect x="115" y="185" width="260" height="190" rx="34" fill="#1769E0"/>
+                        <path d="M115 219 C115 200, 130 185, 149 185 L341 185 C360 185, 375 200, 375 219 L375 232 C375 214, 360 202, 341 202 L149 202 C130 202, 115 214, 115 232 Z" fill="#38BDF8"/>
+                        <path d="M115 246 L355 246 C367 246, 375 254, 375 266" stroke="#60A5FA" stroke-width="5" fill="none"/>
+                        <path d="M165 312 L212 272 L252 292 L310 230" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <path d="M282 228 L312 228 L312 258" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <rect x="308" y="246" width="104" height="78" rx="22" fill="#101828" stroke="#60A5FA" stroke-width="9"/>
+                        <circle cx="345" cy="285" r="8" fill="#93C5FD"/>
+                        <circle cx="372" cy="378" r="64" fill="#FDE68A"/>
+                        <circle cx="372" cy="378" r="53" fill="#EAB308" stroke="#CA8A04" stroke-width="4"/>
+                        <path d="M362 346 L362 396 C362 406, 374 410, 386 402 M350 364 L388 356 M350 378 L388 370" stroke="#78350F" stroke-width="9" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">Finans Pro Bulut Aktif</p>
+                    <h2 id="welcomeUserText" class="text-2xl font-extrabold text-white">Hoş geldiniz</h2>
+                    <p class="text-xs text-slate-400">Varlıklarınız ve bildirimleriniz hazırlanıyor...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ÜST BAR (HEADER) ==================== -->
+        <header class="px-5 pt-4 pb-3 bg-anthracite/90 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <!-- Sabit Gömmeli Logo -->
+                <div class="w-9 h-9 rounded-xl overflow-hidden shadow-md border border-slate-700/70 shrink-0">
+                    <svg viewBox="0 0 512 512" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="512" height="512" rx="115" fill="#101828"/>
+                        <path d="M128 295 C140 190, 235 128, 345 126" stroke="#183661" stroke-width="10" stroke-linecap="round" fill="none"/>
+                        <rect x="115" y="185" width="260" height="190" rx="34" fill="#1769E0"/>
+                        <path d="M115 219 C115 200, 130 185, 149 185 L341 185 C360 185, 375 200, 375 219 L375 232 C375 214, 360 202, 341 202 L149 202 C130 202, 115 214, 115 232 Z" fill="#38BDF8"/>
+                        <path d="M115 246 L355 246 C367 246, 375 254, 375 266" stroke="#60A5FA" stroke-width="5" fill="none"/>
+                        <path d="M165 312 L212 272 L252 292 L310 230" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <path d="M282 228 L312 228 L312 258" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <rect x="308" y="246" width="104" height="78" rx="22" fill="#101828" stroke="#60A5FA" stroke-width="9"/>
+                        <circle cx="345" cy="285" r="8" fill="#93C5FD"/>
+                        <circle cx="372" cy="378" r="64" fill="#FDE68A"/>
+                        <circle cx="372" cy="378" r="53" fill="#EAB308" stroke="#CA8A04" stroke-width="4"/>
+                        <path d="M362 346 L362 396 C362 406, 374 410, 386 402 M350 364 L388 356 M350 378 L388 370" stroke="#78350F" stroke-width="9" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-sm font-extrabold tracking-tight text-white">Finans</span>
+                        <span id="premiumBadge" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">PRO</span>
+                    </div>
+                    <p id="headerSubtitle" class="text-[10px] text-slate-400 font-medium">Hoş geldiniz</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Akıllı Bildirim Merkezi Butonu -->
+                <button onclick="openNotificationsModal()" title="Bildirim Merkezi" class="relative w-9 h-9 rounded-2xl bg-card hover:bg-cardHover border border-slate-800 flex items-center justify-center text-slate-300 transition">
+                    <i class="fa-solid fa-bell text-xs"></i>
+                    <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow">0</span>
+                </button>
+                <!-- Yapay Zeka Asistanı -->
+                <button onclick="openAiModal()" title="AI Finans Asistanı" class="w-9 h-9 rounded-2xl bg-card hover:bg-cardHover border border-slate-800 flex items-center justify-center text-amber-400 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                </button>
+                <!-- Profil & Ayarlar -->
+                <button onclick="switchTab('profile')" title="Profil & Ayarlar" class="w-9 h-9 rounded-2xl bg-card hover:bg-cardHover border border-slate-800 flex items-center justify-center text-blue-400 transition">
+                    <i class="fa-solid fa-user-gear text-xs"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== ANA İÇERİK ALANI ==================== -->
+        <main id="mainContent" class="flex-1 overflow-y-auto no-scrollbar px-5 py-4 pb-24 space-y-4">
+            <!-- Dinamik olarak JS ile doldurulacak -->
+        </main>
+
+        <!-- ==================== ALT NAVİGASYON BARI ==================== -->
+        <nav class="absolute bottom-0 inset-x-0 bg-anthracite/95 backdrop-blur-lg border-t border-slate-800/90 px-3 py-2 flex items-center justify-around z-30">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 text-primary">
+                <i class="fa-solid fa-house text-base"></i>
+                <span class="text-[10px] font-semibold">Özet</span>
+            </button>
+            <button onclick="switchTab('wallets')" id="nav-wallets" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 text-slate-400">
+                <i class="fa-solid fa-wallet text-base"></i>
+                <span class="text-[10px] font-semibold">Cüzdan</span>
+            </button>
+
+            <!-- Ortadaki Büyük + İşlem Ekleme Butonu -->
+            <button onclick="openTxModal('expense')" class="w-13 h-13 -mt-6 rounded-2xl bg-gradient-to-tr from-blue-600 to-emerald-500 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center p-3.5 active:scale-95 transition">
+                <i class="fa-solid fa-plus text-lg"></i>
+            </button>
+
+            <button onclick="switchTab('tracking')" id="nav-tracking" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 text-slate-400">
+                <i class="fa-solid fa-calendar-check text-base"></i>
+                <span class="text-[10px] font-semibold">Takip</span>
+            </button>
+            <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 text-slate-400">
+                <i class="fa-solid fa-chart-pie text-base"></i>
+                <span class="text-[10px] font-semibold">Analiz</span>
+            </button>
+        </nav>
+
+        <!-- ==================== MODALLAR ==================== -->
+
+        <!-- 1. Yeni İşlem Modalı (Gelir / Gider / Transfer / Fiş Tara) -->
+        <div id="txModal" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-end justify-center">
+            <div class="bg-anthracite w-full rounded-t-3xl border-t border-slate-800 p-5 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-white">Yeni İşlem Ekle</h3>
+                    <button onclick="closeModal('txModal')" class="w-8 h-8 rounded-full bg-card flex items-center justify-center text-slate-400">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- İşlem Türü Seçici -->
+                <div class="grid grid-cols-4 gap-1.5 bg-oled p-1 rounded-2xl border border-slate-800">
+                    <button type="button" onclick="setTxType('expense')" id="tab-expense" class="py-2 rounded-xl text-[11px] font-bold bg-red-500/20 text-red-400">Gider</button>
+                    <button type="button" onclick="setTxType('income')" id="tab-income" class="py-2 rounded-xl text-[11px] font-bold text-slate-400">Gelir</button>
+                    <button type="button" onclick="setTxType('transfer')" id="tab-transfer" class="py-2 rounded-xl text-[11px] font-bold text-slate-400">Transfer</button>
+                    <button type="button" onclick="setTxType('receipt')" id="tab-receipt" class="py-2 rounded-xl text-[11px] font-bold text-slate-400">Fiş Tara</button>
+                </div>
+
+                <!-- Fiş Tarama Alanı -->
+                <div id="receiptScannerBox" class="hidden bg-card border border-dashed border-blue-500/50 rounded-2xl p-4 text-center space-y-2">
+                    <i class="fa-solid fa-camera text-2xl text-blue-400"></i>
+                    <p class="text-xs font-semibold text-white">Fiş veya Fatura Fotoğrafı Yükle</p>
+                    <p class="text-[10px] text-slate-400">Tutar ve kategori otomatik okunur</p>
+                    <input type="file" id="receiptFileInput" accept="image/*" onchange="simulateReceiptOCR(event)" class="hidden">
+                    <button type="button" onclick="document.getElementById('receiptFileInput').click()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold">
+                        Kamera / Galeri Seç
+                    </button>
+                </div>
+
+                <form id="txForm" onsubmit="saveTransaction(event)" class="space-y-3">
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Tutar (₺)</label>
+                        <input type="number" id="txAmount" step="0.01" required placeholder="0.00" class="w-full bg-oled border border-slate-700 rounded-2xl px-4 py-3 text-lg font-extrabold text-white outline-none focus:border-primary">
+                    </div>
+
+                    <div id="txCategoryGroup">
+                        <label class="text-[11px] text-slate-400 block mb-1">Kategori</label>
+                        <select id="txCategory" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                            <option value="Market & Gıda">Market & Gıda</option>
+                            <option value="Yemek & Kafe">Yemek & Kafe</option>
+                            <option value="Ulaşım & Akaryakıt">Ulaşım & Akaryakıt</option>
+                            <option value="Fatura & Kira">Fatura & Kira</option>
+                            <option value="Alışveriş">Alışveriş</option>
+                            <option value="Abonelik">Abonelik</option>
+                            <option value="Sağlık">Sağlık</option>
+                            <option value="Maaş & Gelir">Maaş & Gelir</option>
+                            <option value="Diğer">Diğer</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-2">
+                        <div>
+                            <label id="txAccountLabel" class="text-[11px] text-slate-400 block mb-1">Hesap / Kart</label>
+                            <select id="txAccount" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none"></select>
+                        </div>
+                        <div id="txToAccountGroup" class="hidden">
+                            <label class="text-[11px] text-slate-400 block mb-1">Hedef Hesap</label>
+                            <select id="txToAccount" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none"></select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Açıklama / Not</label>
+                        <input type="text" id="txNote" placeholder="Örn: Migros alışverişi" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-primary hover:bg-blue-600 text-white font-bold text-xs shadow-lg transition">
+                        İşlemi Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. Yeni Cüzdan / Kart Ekleme Modalı -->
+        <div id="walletModal" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-end justify-center">
+            <div class="bg-anthracite w-full rounded-t-3xl border-t border-slate-800 p-5 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-white">Yeni Hesap veya Kart Ekle</h3>
+                    <button onclick="closeModal('walletModal')" class="w-8 h-8 rounded-full bg-card flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="saveWallet(event)" class="space-y-3">
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Hesap Adı</label>
+                        <input type="text" id="wName" required placeholder="Örn: Garanti Bonus Kart" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Hesap Türü</label>
+                        <select id="wType" onchange="toggleCreditLimitField()" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                            <option value="bank">Banka Hesabı</option>
+                            <option value="cash">Nakit Cüzdan</option>
+                            <option value="credit">Kredi Kartı</option>
+                            <option value="investment">Yatırım / Altın / Döviz</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label id="wBalanceLabel" class="text-[11px] text-slate-400 block mb-1">Mevcut Bakiye (₺)</label>
+                        <input type="number" id="wBalance" step="0.01" required placeholder="0.00" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    </div>
+                    <div id="wLimitGroup" class="hidden">
+                        <label class="text-[11px] text-slate-400 block mb-1">Toplam Kart Limiti (₺)</label>
+                        <input type="number" id="wLimit" step="0.01" placeholder="50000" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-primary text-white font-bold text-xs">Hesabı Oluştur</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Yeni Abonelik Ekleme Modalı -->
+        <div id="subModal" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-end justify-center">
+            <div class="bg-anthracite w-full rounded-t-3xl border-t border-slate-800 p-5 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-white">Yeni Abonelik Ekle</h3>
+                    <button onclick="closeModal('subModal')" class="w-8 h-8 rounded-full bg-card flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="saveSubscription(event)" class="space-y-3">
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Platform / Hizmet Adı</label>
+                        <input type="text" id="subName" required placeholder="Örn: Netflix, Spotify, iCloud" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[11px] text-slate-400 block mb-1">Tutar (₺)</label>
+                            <input type="number" id="subAmount" step="0.01" required placeholder="149.99" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-slate-400 block mb-1">Döngü</label>
+                            <select id="subCycle" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                                <option value="monthly">Aylık</option>
+                                <option value="yearly">Yıllık</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Sonraki Ödeme Tarihi</label>
+                        <input type="date" id="subNextDate" required class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Tahsil Edilecek Hesap</label>
+                        <select id="subAccount" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none"></select>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs text-slate-300 pt-1">
+                        <input type="checkbox" id="subAutoPay" checked class="rounded accent-blue-500">
+                        <span>Ödeme günü geldiğinde bakiyeden otomatik düş</span>
+                    </label>
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-primary text-white font-bold text-xs">Aboneliği Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. Yeni Borç / Alacak Ekleme Modalı -->
+        <div id="debtModal" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-end justify-center">
+            <div class="bg-anthracite w-full rounded-t-3xl border-t border-slate-800 p-5 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-white">Borç / Alacak Kaydı</h3>
+                    <button onclick="closeModal('debtModal')" class="w-8 h-8 rounded-full bg-card flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="saveDebt(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="debtType" class="bg-oled border border-slate-700 rounded-2xl px-3 py-2.5 text-xs text-white outline-none">
+                            <option value="receivable">Alacağım Var (+)</option>
+                            <option value="payable">Borcum Var (-)</option>
+                        </select>
+                        <input type="number" id="debtAmount" step="0.01" required placeholder="Tutar (₺)" class="bg-oled border border-slate-700 rounded-2xl px-3 py-2.5 text-xs text-white outline-none">
+                    </div>
+                    <input type="text" id="debtPerson" required placeholder="Kişi / Kurum Adı" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    <input type="text" id="debtDesc" placeholder="Açıklama" class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    <input type="date" id="debtDueDate" required class="w-full bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-primary text-white font-bold text-xs">Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 5. Yapay Zeka Finans Asistanı Modalı -->
+        <div id="aiModal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-40 flex items-end justify-center">
+            <div class="bg-anthracite w-full h-[78%] rounded-t-3xl border-t border-slate-800 p-5 flex flex-col">
+                <div class="flex justify-between items-center pb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Finans AI Asistanı</h3>
+                            <p class="text-[10px] text-slate-400">Harcama analizi & tasarruf önerileri</p>
+                        </div>
+                    </div>
+                    <button onclick="closeModal('aiModal')" class="w-8 h-8 rounded-full bg-card flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="aiChatMessages" class="flex-1 overflow-y-auto no-scrollbar py-3 space-y-2.5 text-xs">
+                    <div class="bg-card border border-slate-800 rounded-2xl p-3 text-slate-200">
+                        Merhaba! Mevcut bakiyelerinizi, aboneliklerinizi ve aylık bütçe hedefinizi analiz edebilirim. Ne sormak istersiniz?
+                    </div>
+                </div>
+                <form onsubmit="askAiAssistant(event)" class="pt-2 flex gap-2">
+                    <input type="text" id="aiPromptInput" required placeholder="Örn: Bu ay ne kadar tasarruf edebilirim?" class="flex-1 bg-oled border border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    <button type="submit" class="w-10 h-10 rounded-2xl bg-primary text-white flex items-center justify-center">
+                        <i class="fa-solid fa-paper-plane text-xs"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 6. Akıllı Bildirim Merkezi Modalı -->
+        <div id="notifModal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-40 flex items-end justify-center">
+            <div class="bg-anthracite w-full h-[82%] rounded-t-3xl border-t border-slate-800 p-5 flex flex-col">
+                <div class="flex justify-between items-center pb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                            <i class="fa-solid fa-bell"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Bildirim Merkezi</h3>
+                            <p id="notifSubCount" class="text-[10px] text-slate-400">Tüm hatırlatıcılar ve uyarılar</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="markAllNotificationsRead()" class="px-2.5 py-1.5 rounded-xl bg-card hover:bg-cardHover text-[10px] font-bold text-blue-400 transition">
+                            Tümünü Oku
+                        </button>
+                        <button onclick="closeModal('notifModal')" class="w-8 h-8 rounded-full bg-card flex items-center justify-center text-slate-400">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cihaz Bildirim İzni Çubuğu -->
+                <div class="mt-3 bg-card border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-mobile-screen-button text-emerald-400 text-sm"></i>
+                        <div>
+                            <p class="text-[11px] font-bold text-white">Cihaz Bildirimleri</p>
+                            <p id="pushPermStatus" class="text-[10px] text-slate-400">Fatura, abonelik ve bütçe uyarıları</p>
+                        </div>
+                    </div>
+                    <button onclick="requestBrowserNotifications()" id="pushPermBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                        İzin Ver
+                    </button>
+                </div>
+
+                <!-- Bildirim Listesi -->
+                <div id="notifListContainer" class="flex-1 overflow-y-auto no-scrollbar py-3 space-y-2"></div>
+
+                <div class="pt-2 border-t border-slate-800 flex justify-between items-center text-[10px] text-slate-400">
+                    <span>Otomatik takip aktif</span>
+                    <button onclick="clearReadNotifications()" class="text-red-400 font-semibold hover:underline">Okunanları Temizle</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== VARSAYILAN VERİ & DURUM YÖNETİMİ ====================
+        const DEFAULT_FIREBASE_CONFIG = {
+            databaseURL: "https://takva-voleybol-default-rtdb.firebaseio.com",
+            projectId: "takva-voleybol"
+        };
+
+        const defaultData = {
+            hasProfile: false,
+            userName: 'Kullanıcı',
+            userEmail: '',
+            userRole: 'admin',
+            isPremium: true,
+            monthlyGoal: 25000,
+            sharedCode: 'FIN-8492-TR',
+            sharedMembers: ['Sen (Yönetici)'],
+            firebaseConnected: true,
+            wallets: [
+                { id: 'w1', name: 'Nakit Cüzdan', type: 'cash', balance: 4250.00, limit: 0 },
+                { id: 'w2', name: 'Enpara Vadesiz', type: 'bank', balance: 34800.50, limit: 0 },
+                { id: 'w3', name: 'Maximum Kredi Kartı', type: 'credit', balance: 11200.00, limit: 45000.00 },
+                { id: 'w4', name: 'Altın & Fon Sepeti', type: 'investment', balance: 62500.00, limit: 0 }
+            ],
+            transactions: [
+                { id: 't1', type: 'expense', amount: 845.50, category: 'Market & Gıda', accountId: 'w3', date: new Date().toISOString().split('T')[0], note: 'Migros Haftalık Alışveriş' },
+                { id: 't2', type: 'income', amount: 48500.00, category: 'Maaş & Gelir', accountId: 'w2', date: new Date().toISOString().split('T')[0], note: 'Aylık Maaş Ödemesi' },
+                { id: 't3', type: 'expense', amount: 240.00, category: 'Yemek & Kafe', accountId: 'w1', date: new Date().toISOString().split('T')[0], note: 'Kahve & Öğle Yemeği' }
+            ],
+            subscriptions: [
+                { id: 's1', name: 'Netflix 4K Ultra', amount: 229.99, cycle: 'monthly', nextDate: new Date().toISOString().split('T')[0], accountId: 'w3', autoPay: true },
+                { id: 's2', name: 'Spotify Duo', amount: 79.99, cycle: 'monthly', nextDate: '2026-12-18', accountId: 'w2', autoPay: true },
+                { id: 's3', name: 'iCloud+ 200GB', amount: 64.99, cycle: 'monthly', nextDate: '2026-12-22', accountId: 'w3', autoPay: false }
+            ],
+            debts: [
+                { id: 'd1', type: 'receivable', person: 'Mehmet Yılmaz', amount: 3500.00, desc: 'Ortak tatil payı', dueDate: '2026-12-12', paid: false },
+                { id: 'd2', type: 'payable', person: 'Ahmet Demir', amount: 1200.00, desc: 'Konser bileti', dueDate: '2026-12-15', paid: false }
+            ],
+            bills: [
+                { id: 'bl1', name: 'Doğalgaz Faturası', amount: 1420.00, dueDate: '09 Aralık', status: 'pending' },
+                { id: 'bl2', name: 'Turkcell Mobil Hat', amount: 380.00, dueDate: '14 Aralık', status: 'pending' }
+            ],
+            notifications: [],
+            notifPrefs: {
+                subscriptions: true,
+                bills: true,
+                debts: true,
+                budgetLimit: true,
+                creditCard: true,
+                sharedSync: true
+            },
+            trash: []
+        };
+
+        let appState = loadState();
+        let currentTab = 'home';
+        let currentTxType = 'expense';
+        let fbDb = null;
+        let fbRoomRef = null;
+        let isApplyingRemote = false;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem('finans_pro_v5');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        ...defaultData,
+                        ...parsed,
+                        notifPrefs: { ...defaultData.notifPrefs, ...(parsed.notifPrefs || {}) },
+                        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : []
+                    };
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveState(skipCloud = false) {
+            try {
+                localStorage.setItem('finans_pro_v5', JSON.stringify(appState));
+            } catch (e) {}
+            updateHeaderUI();
+            if (!skipCloud && fbRoomRef && !isApplyingRemote) {
+                pushRoomToFirebase();
+            }
+        }
+
+        function formatMoney(num) {
+            return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(Number(num) || 0);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ==================== PROFİL OLUŞTURMA & KARŞILAMA ====================
+        function openGoogleAccountPicker() {
+            openModal('googlePickerModal');
+        }
+
+        function selectGoogleAccount(name, email) {
+            closeModal('googlePickerModal');
+            completeProfileSetup(name, email, 25000);
+        }
+
+        function submitCustomGoogleAccount(e) {
+            e.preventDefault();
+            const name = document.getElementById('customGoogleName').value.trim();
+            const email = document.getElementById('customGoogleEmail').value.trim();
+            closeModal('googlePickerModal');
+            completeProfileSetup(name, email, 25000);
+        }
+
+        function submitManualProfile(e) {
+            e.preventDefault();
+            const name = document.getElementById('onboardNameInput').value.trim();
+            const email = document.getElementById('onboardEmailInput').value.trim();
+            const goal = parseFloat(document.getElementById('onboardGoalInput').value) || 25000;
+            completeProfileSetup(name, email, goal);
+        }
+
+        function completeProfileSetup(name, email, goal) {
+            appState.hasProfile = true;
+            appState.userName = name || 'Kullanıcı';
+            appState.userEmail = email || '';
+            appState.monthlyGoal = goal;
+            appState.sharedMembers = [`${appState.userName} (Yönetici)`];
+            saveState();
+            document.getElementById('onboardingScreen').classList.add('hidden');
+            triggerWelcomeAnimation(appState.userName, () => {
+                switchTab('home');
+            });
+        }
+
+        function triggerWelcomeAnimation(name, callback) {
+            const overlay = document.getElementById('welcomeOverlay');
+            document.getElementById('welcomeUserText').textContent = `Hoş geldiniz, ${name}`;
+            overlay.classList.remove('hidden');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                if (callback) callback();
+            }, 1700);
+        }
+
+        function logoutProfile() {
+            appState.hasProfile = false;
+            saveState(true);
+            document.getElementById('onboardingScreen').classList.remove('hidden');
+            showToast('Oturum kapatıldı');
+        }
+
+        function updateHeaderUI() {
+            const badge = document.getElementById('premiumBadge');
+            if (appState.isPremium) badge.classList.remove('hidden');
+            else badge.classList.add('hidden');
+            document.getElementById('headerSubtitle').textContent = `Hoş geldiniz, ${appState.userName}`;
+            updateNotificationBadge();
+        }
+
+        // ==================== AKILLI BİLDİRİM MOTORU ====================
+        function addNotification(title, message, category = 'system', uniqueKey = null, triggerNative = false) {
+            if (!Array.isArray(appState.notifications)) appState.notifications = [];
+            if (uniqueKey && appState.notifications.some(n => n.uniqueKey === uniqueKey)) return;
+
+            const styles = {
+                subscription: { icon: 'fa-repeat', color: 'bg-blue-500/20 text-blue-400', tag: 'Abonelik' },
+                bill: { icon: 'fa-file-invoice-dollar', color: 'bg-amber-500/20 text-amber-400', tag: 'Fatura' },
+                debt: { icon: 'fa-hand-holding-dollar', color: 'bg-purple-500/20 text-purple-400', tag: 'Borç/Alacak' },
+                budget: { icon: 'fa-triangle-exclamation', color: 'bg-red-500/20 text-red-400', tag: 'Bütçe Uyarısı' },
+                card: { icon: 'fa-credit-card', color: 'bg-orange-500/20 text-orange-400', tag: 'Kredi Kartı' },
+                shared: { icon: 'fa-users', color: 'bg-emerald-500/20 text-emerald-400', tag: 'Ortak Bütçe' },
+                system: { icon: 'fa-bell', color: 'bg-slate-700 text-slate-300', tag: 'Sistem' }
+            };
+
+            const st = styles[category] || styles.system;
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ' • ' + now.toLocaleDateString('tr-TR');
+
+            appState.notifications.unshift({
+                id: 'ntf_' + Date.now() + Math.random().toString(36).slice(2, 5),
+                uniqueKey,
+                title,
+                message,
+                category,
+                tag: st.tag,
+                icon: st.icon,
+                color: st.color,
+                time: timeStr,
+                read: false
+            });
+
+            if (appState.notifications.length > 40) {
+                appState.notifications = appState.notifications.slice(0, 40);
+            }
+
+            updateNotificationBadge();
+
+            if (triggerNative && 'Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(`Finans Pro • ${title}`, { body: message });
+                } catch (e) {}
+            }
+        }
+
+        function evaluateSmartNotifications() {
+            const prefs = appState.notifPrefs || defaultData.notifPrefs;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            // 1. Bekleyen Faturalar
+            if (prefs.bills) {
+                appState.bills.filter(b => b.status === 'pending').forEach(b => {
+                    addNotification(
+                        `Fatura Hatırlatıcı: ${b.name}`,
+                        `${formatMoney(b.amount)} tutarındaki faturanızın son ödeme tarihi ${b.dueDate}.`,
+                        'bill',
+                        `bill_${b.id}_${b.dueDate}`
+                    );
+                });
+            }
+
+            // 2. Vadesi Yaklaşan Borç / Alacaklar
+            if (prefs.debts) {
+                appState.debts.filter(d => !d.paid).forEach(d => {
+                    const isRec = d.type === 'receivable';
+                    addNotification(
+                        isRec ? `Alacak Takibi: ${d.person}` : `Borç Ödeme Hatırlatması: ${d.person}`,
+                        `${formatMoney(d.amount)} (${d.desc}) • Vade tarihi: ${d.dueDate}`,
+                        'debt',
+                        `debt_${d.id}_${d.dueDate}`
+                    );
+                });
+            }
+
+            // 3. Yaklaşan Abonelikler
+            if (prefs.subscriptions) {
+                appState.subscriptions.forEach(s => {
+                    const diffDays = Math.ceil((new Date(s.nextDate) - new Date(todayStr)) / (1000 * 60 * 60 * 24));
+                    if (diffDays >= 0 && diffDays <= 3) {
+                        addNotification(
+                            `Yaklaşan Abonelik: ${s.name}`,
+                            `${s.nextDate} tarihinde ${formatMoney(s.amount)} ${s.autoPay ? 'otomatik tahsil edilecek.' : 'ödeme bekliyor.'}`,
+                            'subscription',
+                            `sub_upcoming_${s.id}_${s.nextDate}`
+                        );
+                    }
+                });
+            }
+
+            // 4. Aylık Bütçe Hedefi Kontrolü
+            if (prefs.budgetLimit && appState.monthlyGoal > 0) {
+                const totalExpense = appState.transactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+                const ratio = totalExpense / appState.monthlyGoal;
+                if (ratio >= 1) {
+                    addNotification(
+                        'Aylık Bütçe Hedefi Aşıldı!',
+                        `Toplam harcamanız (${formatMoney(totalExpense)}), belirlediğiniz ${formatMoney(appState.monthlyGoal)} hedefini geçti.`,
+                        'budget',
+                        `budget_100_${todayStr}`
+                    );
+                } else if (ratio >= 0.8) {
+                    addNotification(
+                        'Bütçe Limitinin %80\'ine Ulaşıldı',
+                        `Aylık ${formatMoney(appState.monthlyGoal)} hedefinizin ${formatMoney(totalExpense)} kısmını kullandınız.`,
+                        'budget',
+                        `budget_80_${todayStr}`
+                    );
+                }
+            }
+
+            // 5. Kredi Kartı Yüksek Limit Uyarısı (%75+)
+            if (prefs.creditCard) {
+                appState.wallets.filter(w => w.type === 'credit' && w.limit > 0).forEach(w => {
+                    const pct = Math.round((w.balance / w.limit) * 100);
+                    if (pct >= 75) {
+                        addNotification(
+                            `Yüksek Kart Limit Kullanımı: ${w.name}`,
+                            `Kart limitinizin %${pct} oranını (${formatMoney(w.balance)} / ${formatMoney(w.limit)}) kullandınız.`,
+                            'card',
+                            `cc_limit_${w.id}_${pct}_${todayStr}`
+                        );
+                    }
+                });
+            }
+        }
+
+        function updateNotificationBadge() {
+            const badge = document.getElementById('notifBadge');
+            if (!badge) return;
+            const unreadCount = (appState.notifications || []).filter(n => !n.read).length;
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function openNotificationsModal() {
+            evaluateSmartNotifications();
+            renderNotificationsList();
+            updatePushPermissionUI();
+            openModal('notifModal');
+        }
+
+        function renderNotificationsList() {
+            const listEl = document.getElementById('notifListContainer');
+            const subEl = document.getElementById('notifSubCount');
+            const list = appState.notifications || [];
+            const unread = list.filter(n => !n.read).length;
+
+            subEl.textContent = unread > 0 ? `${unread} okunmamış bildiriminiz var` : 'Tüm bildirimler okundu';
+
+            if (list.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">Henüz yeni bir bildiriminiz bulunmuyor.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = list.map(n => `
+                <div onclick="markNotificationRead('${n.id}')" class="bg-card hover:bg-cardHover border ${n.read ? 'border-slate-800/70 opacity-70' : 'border-blue-500/40'} rounded-2xl p-3 flex items-start gap-3 cursor-pointer transition">
+                    <div class="w-9 h-9 rounded-xl ${n.color} flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid ${n.icon} text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-oled text-slate-300 uppercase">${n.tag}</span>
+                            ${!n.read ? `<span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>` : ''}
+                        </div>
+                        <h4 class="text-xs font-bold text-white mt-1">${n.title}</h4>
+                        <p class="text-[11px] text-slate-300 leading-snug mt-0.5">${n.message}</p>
+                        <span class="text-[9px] text-slate-500 block mt-1">${n.time}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function markNotificationRead(id) {
+            const item = (appState.notifications || []).find(n => n.id === id);
+            if (item && !item.read) {
+                item.read = true;
+                saveState(true);
+                renderNotificationsList();
+            }
+        }
+
+        function markAllNotificationsRead() {
+            (appState.notifications || []).forEach(n => n.read = true);
+            saveState(true);
+            renderNotificationsList();
+            showToast('Tüm bildirimler okundu işaretlendi');
+        }
+
+        function clearReadNotifications() {
+            appState.notifications = (appState.notifications || []).filter(n => !n.read);
+            saveState(true);
+            renderNotificationsList();
+            showToast('Okunmuş bildirimler temizlendi');
+        }
+
+        function updatePushPermissionUI() {
+            const statusEl = document.getElementById('pushPermStatus');
+            const btnEl = document.getElementById('pushPermBtn');
+            if (!statusEl || !btnEl) return;
+
+            if (!('Notification' in window)) {
+                statusEl.textContent = 'Uygulama içi akıllı bildirimler aktif';
+                btnEl.textContent = 'Aktif';
+                btnEl.disabled = true;
+                return;
+            }
+            if (Notification.permission === 'granted') {
+                statusEl.textContent = 'Sistem ve uygulama bildirimleri açık';
+                btnEl.textContent = 'Açık';
+                btnEl.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 text-[10px] font-bold';
+            } else if (Notification.permission === 'denied') {
+                statusEl.textContent = 'Tarayıcı bildirim izni engelli (Uygulama içi aktif)';
+                btnEl.textContent = 'Engelli';
+                btnEl.className = 'px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 text-[10px] font-bold';
+            }
+        }
+
+        function requestBrowserNotifications() {
+            if (!('Notification' in window)) return showToast('Uygulama içi bildirim merkezi aktif');
+            Notification.requestPermission().then(perm => {
+                updatePushPermissionUI();
+                if (perm === 'granted') {
+                    showToast('Sistem bildirimleri etkinleştirildi!');
+                    addNotification('Bildirimler Etkinleştirildi', 'Fatura, abonelik ve bütçe uyarıları artık anında iletilecek.', 'system', 'perm_granted', true);
+                    saveState(true);
+                } else {
+                    showToast('Uygulama içi bildirim merkezi kullanılacak');
+                }
+            });
+        }
+
+        // ==================== FIREBASE REALTIME DATABASE BAĞLANTISI ====================
+        function initFirebaseConnection(config, silent = false) {
+            try {
+                if (!window.firebase) return;
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(config);
+                }
+                fbDb = firebase.database();
+                listenToSharedRoom(appState.sharedCode);
+                if (!silent) showToast('Firebase Realtime Database bağlandı');
+            } catch (err) {
+                console.warn('Firebase bağlantı uyarısı:', err);
+            }
+        }
+
+        function listenToSharedRoom(roomCode) {
+            if (!fbDb || !roomCode) return;
+            if (fbRoomRef) fbRoomRef.off();
+            const safeRoom = roomCode.replace(/[^a-zA-Z0-9_-]/g, '_');
+            fbRoomRef = fbDb.ref('rooms/' + safeRoom);
+
+            fbRoomRef.on('value', (snapshot) => {
+                const remote = snapshot.val();
+                if (!remote) {
+                    pushRoomToFirebase();
+                    return;
+                }
+                isApplyingRemote = true;
+                let changed = false;
+
+                if (Array.isArray(remote.wallets)) {
+                    appState.wallets = remote.wallets;
+                    changed = true;
+                }
+                if (Array.isArray(remote.transactions)) {
+                    if (remote.transactions.length > appState.transactions.length && (appState.notifPrefs?.sharedSync !== false)) {
+                        const newest = remote.transactions[0];
+                        if (newest && remote.updatedBy && remote.updatedBy !== appState.userName) {
+                            addNotification(
+                                `Ortak Bütçe Hareketi (${remote.updatedBy})`,
+                                `${newest.category}: ${formatMoney(newest.amount)} (${newest.note || 'Yeni işlem'})`,
+                                'shared',
+                                `shared_tx_${newest.id}`,
+                                true
+                            );
+                        }
+                    }
+                    appState.transactions = remote.transactions;
+                    changed = true;
+                }
+                if (Array.isArray(remote.subscriptions)) {
+                    appState.subscriptions = remote.subscriptions;
+                    changed = true;
+                }
+                if (Array.isArray(remote.sharedMembers)) {
+                    appState.sharedMembers = remote.sharedMembers;
+                    changed = true;
+                }
+
+                if (changed) {
+                    saveState(true);
+                    renderCurrentTab();
+                }
+                isApplyingRemote = false;
+            });
+        }
+
+        function pushRoomToFirebase() {
+            if (!fbRoomRef) return;
+            try {
+                fbRoomRef.set({
+                    updatedBy: appState.userName,
+                    updatedAt: Date.now(),
+                    wallets: appState.wallets,
+                    transactions: appState.transactions,
+                    subscriptions: appState.subscriptions,
+                    sharedMembers: appState.sharedMembers
+                });
+            } catch (e) {}
+        }
+
+        function joinSharedRoomByCode() {
+            const input = document.getElementById('joinRoomCodeInput');
+            const code = input.value.trim().toUpperCase();
+            if (!code) return showToast('Lütfen geçerli bir oda kodu girin');
+            appState.sharedCode = code;
+            if (!appState.sharedMembers.includes(`${appState.userName} (Üye)`)) {
+                appState.sharedMembers.push(`${appState.userName} (Üye)`);
+            }
+            saveState();
+            listenToSharedRoom(code);
+            renderCurrentTab();
+            showToast(`${code} ortak bütçe odasına bağlanıldı!`);
+        }
+
+        // ==================== SEKME YÖNETİMİ ====================
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-primary');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById(`nav-${tab}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-400');
+                activeBtn.classList.add('text-primary');
+            }
+            renderCurrentTab();
+        }
+
+        function renderCurrentTab() {
+            const container = document.getElementById('mainContent');
+            if (!container) return;
+
+            if (currentTab === 'home') renderHome(container);
+            else if (currentTab === 'wallets') renderWallets(container);
+            else if (currentTab === 'tracking') renderTracking(container);
+            else if (currentTab === 'analytics') renderAnalytics(container);
+            else if (currentTab === 'profile') renderProfile(container);
+        }
+
+        // ==================== 1. ANA ÖZET EKRANI ====================
+        function renderHome(container) {
+            const cashAndBank = appState.wallets
+                .filter(w => w.type === 'cash' || w.type === 'bank' || w.type === 'investment')
+                .reduce((sum, w) => sum + w.balance, 0);
+            const creditDebt = appState.wallets
+                .filter(w => w.type === 'credit')
+                .reduce((sum, w) => sum + w.balance, 0);
+            const netWorth = cashAndBank - creditDebt;
+
+            const totalIncome = appState.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+            const totalExpense = appState.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            const goalPct = Math.min(100, Math.round((totalExpense / (appState.monthlyGoal || 1)) * 100));
+
+            container.innerHTML = `
+                <!-- Net Varlık Kartı -->
+                <div class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-[11px] font-medium text-blue-200">Toplam Net Varlık</p>
+                            <h2 class="text-2xl font-extrabold text-white tracking-tight mt-0.5">${formatMoney(netWorth)}</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold text-white flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Canlı
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-white/15">
+                        <div class="bg-black/20 rounded-2xl p-2.5">
+                            <p class="text-[10px] text-blue-200">Bu Ay Gelir</p>
+                            <p class="text-xs font-extrabold text-emerald-300 mt-0.5">+${formatMoney(totalIncome)}</p>
+                        </div>
+                        <div class="bg-black/20 rounded-2xl p-2.5">
+                            <p class="text-[10px] text-blue-200">Bu Ay Gider</p>
+                            <p class="text-xs font-extrabold text-red-300 mt-0.5">-${formatMoney(totalExpense)}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aylık Bütçe Hedefi İlerlemesi -->
+                <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="text-xs font-bold text-white">Aylık Harcama Hedefi</h3>
+                            <p class="text-[10px] text-slate-400">${formatMoney(totalExpense)} / ${formatMoney(appState.monthlyGoal)}</p>
+                        </div>
+                        <span class="text-xs font-extrabold ${goalPct > 90 ? 'text-red-400' : 'text-emerald-400'}">%${goalPct}</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-oled rounded-full overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-500 ${goalPct > 90 ? 'bg-red-500' : 'bg-gradient-to-r from-blue-500 to-emerald-400'}" style="width: ${goalPct}%"></div>
+                    </div>
+                </div>
+
+                <!-- Son İşlemler -->
+                <div class="space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-bold text-white">Son Hareketler</h3>
+                        <span class="text-[10px] text-slate-400">${appState.transactions.length} kayıt</span>
+                    </div>
+                    <div class="space-y-2">
+                        ${appState.transactions.slice(0, 12).map(tx => {
+                            const isInc = tx.type === 'income';
+                            const isTr = tx.type === 'transfer';
+                            const wallet = appState.wallets.find(w => w.id === tx.accountId);
+                            return `
+                            <div class="bg-card hover:bg-cardHover border border-slate-800/80 rounded-2xl p-3 flex items-center justify-between transition">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl ${isInc ? 'bg-emerald-500/15 text-emerald-400' : isTr ? 'bg-blue-500/15 text-blue-400' : 'bg-red-500/15 text-red-400'} flex items-center justify-center shrink-0">
+                                        <i class="fa-solid ${isInc ? 'fa-arrow-down' : isTr ? 'fa-right-left' : 'fa-bag-shopping'} text-xs"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-white truncate">${tx.note || tx.category}</p>
+                                        <p class="text-[10px] text-slate-400 truncate">${tx.category} • ${wallet ? wallet.name : 'Hesap'}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="text-right">
+                                        <p class="text-xs font-extrabold ${isInc ? 'text-emerald-400' : isTr ? 'text-blue-400' : 'text-white'}">
+                                            ${isInc ? '+' : isTr ? '' : '-'}${formatMoney(tx.amount)}
+                                        </p>
+                                        <p class="text-[9px] text-slate-500">${tx.date}</p>
+                                    </div>
+                                    <button onclick="deleteTransaction('${tx.id}')" title="Çöp Kutusuna Taşı" class="w-7 h-7 rounded-lg bg-oled hover:bg-red-500/20 text-slate-500 hover:text-red-400 flex items-center justify-center transition">
+                                        <i class="fa-solid fa-trash-can text-[10px]"></i>
+                                    </button>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== 2. CÜZDANLAR & KARTLAR ====================
+        function renderWallets(container) {
+            container.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-base font-extrabold text-white">Cüzdan & Kartlarım</h2>
+                        <p class="text-[11px] text-slate-400">Banka, nakit ve kredi kartı limitleri</p>
+                    </div>
+                    <button onclick="openModal('walletModal')" class="px-3 py-2 rounded-2xl bg-primary text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Ekle
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    ${appState.wallets.map(w => {
+                        const isCredit = w.type === 'credit';
+                        const pct = isCredit && w.limit > 0 ? Math.min(100, Math.round((w.balance / w.limit) * 100)) : 0;
+                        const iconMap = { cash: 'fa-money-bill-wave', bank: 'fa-building-columns', credit: 'fa-credit-card', investment: 'fa-coins' };
+                        return `
+                        <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-2xl ${isCredit ? 'bg-orange-500/20 text-orange-400' : 'bg-blue-500/20 text-blue-400'} flex items-center justify-center">
+                                        <i class="fa-solid ${iconMap[w.type] || 'fa-wallet'}"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xs font-bold text-white">${w.name}</h3>
+                                        <p class="text-[10px] text-slate-400 uppercase">${isCredit ? 'Kredi Kartı Borcu' : 'Kullanılabilir Bakiye'}</p>
+                                    </div>
+                                </div>
+                                <p class="text-sm font-extrabold ${isCredit ? 'text-orange-400' : 'text-emerald-400'}">${formatMoney(w.balance)}</p>
+                            </div>
+                            ${isCredit ? `
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[10px] text-slate-400">
+                                    <span>Limit Kullanımı: %${pct}</span>
+                                    <span>Kalan Limit: ${formatMoney(Math.max(0, w.limit - w.balance))}</span>
+                                </div>
+                                <div class="w-full h-2 bg-oled rounded-full overflow-hidden">
+                                    <div class="h-full ${pct >= 75 ? 'bg-red-500' : 'bg-orange-400'} rounded-full" style="width:${pct}%"></div>
+                                </div>
+                            </div>` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // ==================== 3. ABONELİK, FATURA & BORÇ TAKİBİ ====================
+        function renderTracking(container) {
+            container.innerHTML = `
+                <!-- Abonelikler -->
+                <div class="space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-white">Abonelikler & Otomatik Ödeme</h2>
+                            <p class="text-[10px] text-slate-400">Günü gelen ödemeler bakiyeden otomatik düşülür</p>
+                        </div>
+                        <button onclick="openSubModal()" class="px-3 py-1.5 rounded-xl bg-primary text-white text-[11px] font-bold">
+                            + Abonelik
+                        </button>
+                    </div>
+
+                    <div class="space-y-2">
+                        ${appState.subscriptions.map(s => {
+                            const w = appState.wallets.find(x => x.id === s.accountId);
+                            return `
+                            <div class="bg-card border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <h4 class="text-xs font-bold text-white">${s.name}</h4>
+                                        ${s.autoPay ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">Otomatik</span>` : ''}
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">Sonraki: ${s.nextDate} • ${w ? w.name : 'Kart'}</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-extrabold text-white">${formatMoney(s.amount)}</span>
+                                    <button onclick="chargeSubscriptionNow('${s.id}')" class="px-2 py-1 rounded-lg bg-blue-500/20 text-blue-400 text-[10px] font-bold">
+                                        Şimdi Öde
+                                    </button>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- Bekleyen Faturalar -->
+                <div class="space-y-2 pt-2">
+                    <h3 class="text-xs font-extrabold text-white">Yaklaşan Faturalar</h3>
+                    ${appState.bills.map(b => `
+                        <div class="bg-card border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                            <div>
+                                <h4 class="text-xs font-bold text-white">${b.name}</h4>
+                                <p class="text-[10px] text-slate-400">Son Ödeme: ${b.dueDate}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold text-amber-400">${formatMoney(b.amount)}</span>
+                                ${b.status === 'pending'
+                                    ? `<button onclick="payBillNow('${b.id}')" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[10px] font-bold">Öde</button>`
+                                    : `<span class="text-[10px] text-emerald-400 font-bold">Ödendi</span>`}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Borç & Alacak Defteri -->
+                <div class="space-y-2 pt-2">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-extrabold text-white">Borç & Alacak Takibi</h3>
+                        <button onclick="openModal('debtModal')" class="px-2.5 py-1 rounded-xl bg-card border border-slate-700 text-[10px] font-bold text-blue-400">+ Kayıt</button>
+                    </div>
+                    ${appState.debts.map(d => `
+                        <div class="bg-card border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                            <div>
+                                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${d.type === 'receivable' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}">
+                                    ${d.type === 'receivable' ? 'Alacak' : 'Borç'}
+                                </span>
+                                <h4 class="text-xs font-bold text-white mt-1">${d.person}</h4>
+                                <p class="text-[10px] text-slate-400">${d.desc} • Vade: ${d.dueDate}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs font-extrabold ${d.type === 'receivable' ? 'text-emerald-400' : 'text-red-400'}">${formatMoney(d.amount)}</p>
+                                <button onclick="toggleDebtPaid('${d.id}')" class="mt-1 text-[10px] font-bold ${d.paid ? 'text-slate-500 line-through' : 'text-blue-400'}">
+                                    ${d.paid ? 'Kapandı' : 'Tahsil / Öde'}
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ==================== 4. ANALİZ & RAPORLAR ====================
+        function renderAnalytics(container) {
+            const expenses = appState.transactions.filter(t => t.type === 'expense');
+            const totalExp = expenses.reduce((s, t) => s + t.amount, 0) || 1;
+            const byCat = {};
+            expenses.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+
+            const sortedCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+            container.innerHTML = `
+                <div>
+                    <h2 class="text-base font-extrabold text-white">Harcama Analizi</h2>
+                    <p class="text-[11px] text-slate-400">Kategori bazlı gider dağılımınız</p>
+                </div>
+
+                <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-slate-400">Toplam Gider</span>
+                        <span class="text-base font-extrabold text-white">${formatMoney(expenses.reduce((s, t) => s + t.amount, 0))}</span>
+                    </div>
+                    <div class="space-y-2.5 pt-2">
+                        ${sortedCats.length === 0 ? `<p class="text-xs text-slate-500">Henüz gider kaydı bulunmuyor.</p>` : sortedCats.map(([cat, val]) => {
+                            const pct = Math.round((val / totalExp) * 100);
+                            return `
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <span class="font-semibold text-slate-200">${cat}</span>
+                                    <span class="font-bold text-white">${formatMoney(val)} (%${pct})</span>
+                                </div>
+                                <div class="w-full h-2 bg-oled rounded-full overflow-hidden">
+                                    <div class="h-full bg-primary rounded-full" style="width:${pct}%"></div>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== 5. PROFİL, ORTAK BÜTÇE & AYARLAR ====================
+        function renderProfile(container) {
+            container.innerHTML = `
+                <!-- Kullanıcı Profil Kartı -->
+                <div class="bg-card border border-slate-800 rounded-3xl p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl overflow-hidden border border-slate-700 shrink-0">
+                            <svg viewBox="0 0 512 512" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="512" height="512" rx="115" fill="#101828"/>
+                                <rect x="115" y="185" width="260" height="190" rx="34" fill="#1769E0"/>
+                                <path d="M165 312 L212 272 L252 292 L310 230" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                                <circle cx="372" cy="378" r="56" fill="#EAB308"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-extrabold text-white">${appState.userName}</h2>
+                            <p class="text-[11px] text-slate-400">${appState.userEmail || 'Finans Pro Hesabı'}</p>
+                            <span class="inline-block mt-1 text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">
+                                Firebase Bulut Bağlı
+                            </span>
+                        </div>
+                    </div>
+                    <button onclick="logoutProfile()" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-400 text-[11px] font-bold">
+                        Çıkış
+                    </button>
+                </div>
+
+                <!-- Ortak Bütçe & Çoklu Cihaz Eşleşmesi -->
+                <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="text-xs font-bold text-white">Ortak Bütçe Odası (Canlı Senkronizasyon)</h3>
+                            <p class="text-[10px] text-slate-400">Aynı kodu giren telefonlar anlık eşleşir</p>
+                        </div>
+                        <span class="text-[10px] font-extrabold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">${appState.sharedCode}</span>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="joinRoomCodeInput" placeholder="Davet kodu gir (Örn: FIN-8492-TR)" class="flex-1 bg-oled border border-slate-700 rounded-xl px-3 py-2 text-xs text-white uppercase outline-none">
+                        <button onclick="joinSharedRoomByCode()" class="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold">Katıl</button>
+                    </div>
+
+                    <div class="text-[10px] text-slate-400">
+                        Odadaki Üyeler: <span class="text-slate-200 font-semibold">${appState.sharedMembers.join(', ')}</span>
+                    </div>
+                </div>
+
+                <!-- Akıllı Bildirim Tercihleri -->
+                <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-2">
+                    <h3 class="text-xs font-bold text-white mb-1">Bildirim Tercihleri</h3>
+                    ${[
+                        { key: 'subscriptions', label: 'Otomatik Abonelik & Yenileme Uyarıları' },
+                        { key: 'bills', label: 'Yaklaşan Fatura Hatırlatıcıları' },
+                        { key: 'debts', label: 'Borç & Alacak Vade Bildirimleri' },
+                        { key: 'budgetLimit', label: 'Aylık Bütçe Hedefi Aşım Uyarıları' },
+                        { key: 'creditCard', label: 'Kredi Kartı Yüksek Limit Uyarıları' },
+                        { key: 'sharedSync', label: 'Ortak Bütçe Hareket Bildirimleri' }
+                    ].map(pref => {
+                        const active = (appState.notifPrefs || defaultData.notifPrefs)[pref.key];
+                        return `
+                        <div onclick="toggleNotifPref('${pref.key}')" class="w-full py-2.5 px-3 rounded-xl bg-oled border border-slate-800 flex items-center justify-between text-xs text-slate-200 cursor-pointer">
+                            <span>${pref.label}</span>
+                            <i class="fa-solid ${active ? 'fa-toggle-on text-emerald-400 text-base' : 'fa-toggle-off text-slate-500 text-base'}"></i>
+                        </div>`;
+                    }).join('')}
+                </div>
+
+                <!-- Çöp Kutusu & Yedekleme -->
+                <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-bold text-white">Çöp Kutusu (${appState.trash.length})</h3>
+                        ${appState.trash.length > 0 ? `<button onclick="restoreLastTrash()" class="text-[10px] font-bold text-blue-400">Son Silineni Geri Al</button>` : ''}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button onclick="exportBackupJSON()" class="py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-slate-200">
+                            <i class="fa-solid fa-download mr-1"></i> Yedek İndir
+                        </button>
+                        <button onclick="togglePremium()" class="py-2.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-xs font-bold text-amber-400">
+                            <i class="fa-solid fa-crown mr-1"></i> ${appState.isPremium ? 'Pro Aktif' : 'Pro Yap'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== İŞLEM, CÜZDAN, ABONELİK AKSİYONLARI ====================
+        function openTxModal(type = 'expense') {
+            populateWalletSelects();
+            setTxType(type);
+            openModal('txModal');
+        }
+
+        function setTxType(type) {
+            currentTxType = type;
+            ['expense', 'income', 'transfer', 'receipt'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = 'py-2 rounded-xl text-[11px] font-bold text-slate-400';
+            });
+            const active = document.getElementById(`tab-${type}`);
+            active.className = 'py-2 rounded-xl text-[11px] font-bold bg-primary text-white';
+
+            document.getElementById('receiptScannerBox').classList.toggle('hidden', type !== 'receipt');
+            document.getElementById('txToAccountGroup').classList.toggle('hidden', type !== 'transfer');
+            document.getElementById('txCategoryGroup').classList.toggle('hidden', type === 'transfer');
+            document.getElementById('txAccountLabel').textContent = type === 'transfer' ? 'Gönderen Hesap' : 'Hesap / Kart';
+        }
+
+        function simulateReceiptOCR(e) {
+            if (!e.target.files || !e.target.files[0]) return;
+            const randomAmount = (Math.random() * 450 + 85).toFixed(2);
+            document.getElementById('txAmount').value = randomAmount;
+            document.getElementById('txCategory').value = 'Market & Gıda';
+            document.getElementById('txNote').value = 'Fiş Taraması (OCR)';
+            currentTxType = 'expense';
+            showToast(`Fiş okundu: ₺${randomAmount}`);
+        }
+
+        function populateWalletSelects() {
+            const options = appState.wallets.map(w => `<option value="${w.id}">${w.name} (${formatMoney(w.balance)})</option>`).join('');
+            document.getElementById('txAccount').innerHTML = options;
+            document.getElementById('txToAccount').innerHTML = options;
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            if (!amount || amount <= 0) return;
+
+            const type = currentTxType === 'receipt' ? 'expense' : currentTxType;
+            const category = document.getElementById('txCategory').value;
+            const accountId = document.getElementById('txAccount').value;
+            const toAccountId = document.getElementById('txToAccount').value;
+            const note = document.getElementById('txNote').value.trim();
+
+            const wallet = appState.wallets.find(w => w.id === accountId);
+            if (wallet) {
+                if (type === 'income') {
+                    if (wallet.type === 'credit') wallet.balance = Math.max(0, wallet.balance - amount);
+                    else wallet.balance += amount;
+                } else if (type === 'expense') {
+                    if (wallet.type === 'credit') wallet.balance += amount;
+                    else wallet.balance -= amount;
+                } else if (type === 'transfer') {
+                    const toWallet = appState.wallets.find(w => w.id === toAccountId);
+                    if (wallet.id !== toAccountId && toWallet) {
+                        wallet.balance -= amount;
+                        if (toWallet.type === 'credit') toWallet.balance = Math.max(0, toWallet.balance - amount);
+                        else toWallet.balance += amount;
+                    }
+                }
+            }
+
+            appState.transactions.unshift({
+                id: 'tx_' + Date.now(),
+                type,
+                amount,
+                category: type === 'transfer' ? 'Transfer' : category,
+                accountId,
+                date: new Date().toISOString().split('T')[0],
+                note: note || (type === 'transfer' ? 'Hesaplar Arası Transfer' : category)
+            });
+
+            document.getElementById('txForm').reset();
+            saveState();
+            closeModal('txModal');
+            evaluateSmartNotifications();
+            saveState(true);
+            renderCurrentTab();
+            showToast('İşlem kaydedildi');
+        }
+
+        function deleteTransaction(id) {
+            const idx = appState.transactions.findIndex(t => t.id === id);
+            if (idx === -1) return;
+            const [removed] = appState.transactions.splice(idx, 1);
+            appState.trash.unshift(removed);
+            saveState();
+            renderCurrentTab();
+            showToast('İşlem çöp kutusuna taşındı');
+        }
+
+        function restoreLastTrash() {
+            if (!appState.trash.length) return;
+            const item = appState.trash.shift();
+            appState.transactions.unshift(item);
+            saveState();
+            renderCurrentTab();
+            showToast('İşlem geri yüklendi');
+        }
+
+        function toggleCreditLimitField() {
+            const isCredit = document.getElementById('wType').value === 'credit';
+            document.getElementById('wLimitGroup').classList.toggle('hidden', !isCredit);
+            document.getElementById('wBalanceLabel').textContent = isCredit ? 'Güncel Kart Borcu (₺)' : 'Mevcut Bakiye (₺)';
+        }
+
+        function saveWallet(e) {
+            e.preventDefault();
+            const name = document.getElementById('wName').value.trim();
+            const type = document.getElementById('wType').value;
+            const balance = parseFloat(document.getElementById('wBalance').value) || 0;
+            const limit = parseFloat(document.getElementById('wLimit').value) || 0;
+
+            appState.wallets.push({ id: 'w_' + Date.now(), name, type, balance, limit });
+            e.target.reset();
+            saveState();
+            closeModal('walletModal');
+            renderCurrentTab();
+            showToast('Yeni hesap eklendi');
+        }
+
+        function openSubModal() {
+            document.getElementById('subAccount').innerHTML = appState.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+            document.getElementById('subNextDate').value = new Date().toISOString().split('T')[0];
+            openModal('subModal');
+        }
+
+        function saveSubscription(e) {
+            e.preventDefault();
+            const name = document.getElementById('subName').value.trim();
+            const amount = parseFloat(document.getElementById('subAmount').value) || 0;
+            const cycle = document.getElementById('subCycle').value;
+            const nextDate = document.getElementById('subNextDate').value;
+            const accountId = document.getElementById('subAccount').value;
+            const autoPay = document.getElementById('subAutoPay').checked;
+
+            appState.subscriptions.push({ id: 'sub_' + Date.now(), name, amount, cycle, nextDate, accountId, autoPay });
+            e.target.reset();
+            processDueSubscriptions(false);
+            saveState();
+            closeModal('subModal');
+            renderCurrentTab();
+            showToast('Abonelik kaydedildi');
+        }
+
+        function processDueSubscriptions(silent = false) {
+            const today = new Date().toISOString().split('T')[0];
+            let chargedCount = 0;
+            appState.subscriptions.forEach(sub => {
+                if (sub.autoPay && sub.nextDate <= today) {
+                    executeSubscriptionCharge(sub);
+                    chargedCount++;
+                }
+            });
+            if (chargedCount > 0 && !silent) showToast(`${chargedCount} abonelik otomatik tahsil edildi`);
+        }
+
+        function executeSubscriptionCharge(sub) {
+            const wallet = appState.wallets.find(w => w.id === sub.accountId) || appState.wallets[0];
+            if (wallet) {
+                if (wallet.type === 'credit') wallet.balance += sub.amount;
+                else wallet.balance -= sub.amount;
+            }
+            appState.transactions.unshift({
+                id: 'sub_tx_' + Date.now() + Math.random().toString(36).slice(2, 5),
+                type: 'expense',
+                amount: sub.amount,
+                category: 'Abonelik',
+                accountId: wallet ? wallet.id : 'w2',
+                date: new Date().toISOString().split('T')[0],
+                note: `${sub.name} (Otomatik Abonelik)`
+            });
+
+            addNotification(
+                `Otomatik Abonelik Tahsilatı: ${sub.name}`,
+                `${formatMoney(sub.amount)} tutarı ${wallet ? wallet.name : 'hesabınızdan'} otomatik düşüldü.`,
+                'subscription',
+                `sub_paid_${sub.id}_${sub.nextDate}`,
+                true
+            );
+
+            const d = new Date(sub.nextDate);
+            if (sub.cycle === 'yearly') d.setFullYear(d.getFullYear() + 1);
+            else d.setMonth(d.getMonth() + 1);
+            sub.nextDate = d.toISOString().split('T')[0];
+        }
+
+        function chargeSubscriptionNow(id) {
+            const sub = appState.subscriptions.find(s => s.id === id);
+            if (!sub) return;
+            executeSubscriptionCharge(sub);
+            saveState();
+            renderCurrentTab();
+            showToast(`${sub.name} bakiyeden düşüldü`);
+        }
+
+        function payBillNow(id) {
+            const bill = appState.bills.find(b => b.id === id);
+            if (!bill || bill.status === 'paid') return;
+            bill.status = 'paid';
+            const mainWallet = appState.wallets.find(w => w.type === 'bank') || appState.wallets[0];
+            if (mainWallet) mainWallet.balance -= bill.amount;
+
+            appState.transactions.unshift({
+                id: 'bill_tx_' + Date.now(),
+                type: 'expense',
+                amount: bill.amount,
+                category: 'Fatura & Kira',
+                accountId: mainWallet ? mainWallet.id : 'w2',
+                date: new Date().toISOString().split('T')[0],
+                note: `${bill.name} Ödemesi`
+            });
+
+            addNotification(
+                `Fatura Ödendi: ${bill.name}`,
+                `${formatMoney(bill.amount)} tutarındaki fatura ödemeniz tamamlandı.`,
+                'bill',
+                `bill_paid_${bill.id}`,
+                true
+            );
+
+            saveState();
+            renderCurrentTab();
+            showToast(`${bill.name} ödendi`);
+        }
+
+        function saveDebt(e) {
+            e.preventDefault();
+            appState.debts.unshift({
+                id: 'd_' + Date.now(),
+                type: document.getElementById('debtType').value,
+                amount: parseFloat(document.getElementById('debtAmount').value) || 0,
+                person: document.getElementById('debtPerson').value.trim(),
+                desc: document.getElementById('debtDesc').value.trim() || 'Borç/Alacak',
+                dueDate: document.getElementById('debtDueDate').value,
+                paid: false
+            });
+            e.target.reset();
+            saveState();
+            closeModal('debtModal');
+            evaluateSmartNotifications();
+            renderCurrentTab();
+            showToast('Kayıt eklendi');
+        }
+
+        function toggleDebtPaid(id) {
+            const d = appState.debts.find(x => x.id === id);
+            if (!d) return;
+            d.paid = !d.paid;
+            saveState();
+            renderCurrentTab();
+            showToast(d.paid ? 'Kayıt kapatıldı' : 'Kayıt tekrar açıldı');
+        }
+
+        function toggleNotifPref(key) {
+            if (!appState.notifPrefs) appState.notifPrefs = { ...defaultData.notifPrefs };
+            appState.notifPrefs[key] = !appState.notifPrefs[key];
+            saveState(true);
+            renderCurrentTab();
+            showToast('Bildirim tercihi güncellendi');
+        }
+
+        function togglePremium() {
+            appState.isPremium = !appState.isPremium;
+            saveState();
+            renderCurrentTab();
+            showToast(appState.isPremium ? 'Finans Pro aktif!' : 'Standart plana geçildi');
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `finans-pro-yedek-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast('Yedek dosyası indirildi');
+        }
+
+        // ==================== AI FİNANS ASİSTANI ====================
+        function openAiModal() {
+            openModal('aiModal');
+        }
+
+        function askAiAssistant(e) {
+            e.preventDefault();
+            const input = document.getElementById('aiPromptInput');
+            const q = input.value.trim();
+            if (!q) return;
+            const box = document.getElementById('aiChatMessages');
+            box.innerHTML += `<div class="bg-primary/20 border border-primary/30 rounded-2xl p-3 text-white ml-6">${q}</div>`;
+            input.value = '';
+
+            const totalExp = appState.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            const subTotal = appState.subscriptions.reduce((s, x) => s + x.amount, 0);
+            const reply = `Şu ana kadar toplam ${formatMoney(totalExp)} harcama yaptınız ve aylık sabit abonelik yükünüz ${formatMoney(subTotal)}. Aylık ${formatMoney(appState.monthlyGoal)} hedefinize göre kalan harcama alanınız ${formatMoney(Math.max(0, appState.monthlyGoal - totalExp))}.`;
+
+            setTimeout(() => {
+                box.innerHTML += `<div class="bg-card border border-slate-800 rounded-2xl p-3 text-slate-200 mr-6">${reply}</div>`;
+                box.scrollTop = box.scrollHeight;
+            }, 350);
+        }
+
+        // ==================== UYGULAMA BAŞLATMA ====================
+        window.onload = () => {
+            initFirebaseConnection(DEFAULT_FIREBASE_CONFIG, true);
+            processDueSubscriptions(true);
+            evaluateSmartNotifications();
+            saveState(true);
+            updateHeaderUI();
+
+            if (!appState.hasProfile) {
+                document.getElementById('onboardingScreen').classList.remove('hidden');
+            } else {
+                triggerWelcomeAnimation(appState.userName, () => {
+                    switchTab('home');
+                });
+            }
+        };
+    </script>
+</body>
+</html>
